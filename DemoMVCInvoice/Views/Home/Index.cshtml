@@ -1,0 +1,483 @@
+@model List<DemoMVCInvoice.Models.InvoiceVM>
+@{
+    ViewData["Title"] = "Invoice Management System";
+}
+
+<div class="container-fluid py-4">
+
+    <!-- Error/Success Alerts -->
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i> @TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="row">
+        <!-- Left Side: Invoice Form -->
+        <div class="col-lg-12 mb-4">
+            <div class="card shadow-sm border-0" id="invoiceFormCard">
+                <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 text-primary font-weight-bold">
+                        <i class="bi bi-file-earmark-plus-fill me-2"></i>Invoice Details
+                    </h5>
+                    <div>
+                        <span class="badge bg-success py-2 px-3" id="formModeBadge">New Invoice</span>
+                        <button type="button" class="btn btn-secondary btn-sm ms-2" id="btnReset" style="display:none;">
+                            <i class="bi bi-x-circle me-1"></i>Reset Form
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body p-4">
+                    <form id="frmInvoice" autocomplete="off">
+                        <!-- Hidden Field for Invoice Master ID -->
+                        <input type="hidden" id="InvoiceId" value="0" />
+
+                        <!-- Part 1: Invoice Header Info -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-4">
+                                <label for="InvoiceNo" class="form-label font-weight-bold">Invoice Number <span class="text-danger">*</span></label>
+                                <input type="text" id="InvoiceNo" class="form-control form-control-lg border-2" placeholder="e.g. INV-1001" required />
+                            </div>
+                            <div class="col-md-4">
+                                <label for="InvoiceDate" class="form-label font-weight-bold">Invoice Date <span class="text-danger">*</span></label>
+                                <input type="date" id="InvoiceDate" class="form-control form-control-lg border-2" required />
+                            </div>
+                            <div class="col-md-4">
+                                <label for="Customer" class="form-label font-weight-bold">Customer Name <span class="text-danger">*</span></label>
+                                <select id="Customer" class="form-select form-select-lg border-2" required>
+                                    <option value="">-- Select Customer --</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <hr class="my-4 border-2 opacity-50" />
+
+                        <!-- Part 2: Product Addition Controls -->
+                        <h6 class="mb-3 text-secondary font-weight-bold"><i class="bi bi-cart-plus me-1"></i>Add Product Item</h6>
+                        <div class="row g-3 align-items-end mb-4 bg-light p-3 rounded shadow-sm border">
+                            <div class="col-md-3">
+                                <label for="Product" class="form-label font-weight-bold">Product</label>
+                                <select id="Product" class="form-select border-2">
+                                    <option value="">-- Select Product --</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label for="Qty" class="form-label font-weight-bold">Qty</label>
+                                <input type="number" id="Qty" class="form-control border-2 text-end" min="1" value="1" />
+                            </div>
+                            <div class="col-md-2">
+                                <label for="Price" class="form-label font-weight-bold">Price</label>
+                                <input type="number" id="Price" class="form-control border-2 text-end" min="0" step="0.01" />
+                            </div>
+                            <div class="col-md-2">
+                                <label for="Discount" class="form-label font-weight-bold">Discount</label>
+                                <input type="number" id="Discount" class="form-control border-2 text-end" min="0" step="0.01" value="0" />
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label font-weight-bold">Net Price</label>
+                                <input type="text" id="NetPriceDisplay" class="form-control border-2 text-end bg-white" readonly value="0.00" style="font-weight:bold; color: #1e3c72;" />
+                            </div>
+                            <div class="col-md-1">
+                                <button type="button" class="btn btn-primary w-100" id="btnAdd">
+                                    <i class="bi bi-plus-lg"></i> Add
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Items Details Table -->
+                        <div class="table-responsive border rounded mb-4">
+                            <table class="table table-bordered table-striped table-hover mb-0" id="tblItem">
+                                <thead class="table-light text-secondary">
+                                    <tr>
+                                        <th>Product Name</th>
+                                        <th class="text-end" width="120">Qty</th>
+                                        <th class="text-end" width="150">Price</th>
+                                        <th class="text-end" width="120">Discount</th>
+                                        <th class="text-end" width="180">Net Amount</th>
+                                        <th class="text-center" width="100">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td colspan="6" class="text-center text-muted py-3">No products added. Add a product item to populate the invoice.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Form Submission and Totals -->
+                        <div class="row align-items-center bg-light p-3 rounded border">
+                            <div class="col-sm-6 text-start">
+                                <h3 class="mb-0 text-primary font-weight-bold">
+                                    Grand Total: $<span id="GrandTotal">0.00</span>
+                                </h3>
+                            </div>
+                            <div class="col-sm-6 text-end">
+                                <button class="btn btn-primary btn-lg px-5 shadow-sm" id="btnSubmit" type="button">
+                                    <i class="bi bi-check-circle-fill me-2"></i>Submit Invoice
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Invoice List -->
+        <div class="col-lg-12">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white border-bottom py-3">
+                    <h5 class="mb-0 text-secondary font-weight-bold">
+                        <i class="bi bi-list-task me-2"></i>Invoice List
+                    </h5>
+                </div>
+                <div class="card-body p-4 table-responsive">
+                    <table class="table table-bordered table-striped table-hover align-middle">
+                        <thead class="table-dark">
+                            <tr>
+                                <th width="70" class="text-center">Sr. No.</th>
+                                <th>Invoice No</th>
+                                <th>Date</th>
+                                <th>Customer Name</th>
+                                <th class="text-end">Total Amount</th>
+                                <th width="200" class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model == null || Model.Count == 0)
+                            {
+                                <tr>
+                                    <td colspan="6" class="text-center text-muted py-3">No invoices found in database.</td>
+                                </tr>
+                            }
+                            else
+                            {
+                                int sr = 1;
+                                foreach (var item in Model)
+                                {
+                                    <tr>
+                                        <td class="text-center">@sr</td>
+                                        <td class="font-weight-bold text-primary">@item.InvoiceNo</td>
+                                        <td>@item.InvoiceDate.ToString("dd-MM-yyyy")</td>
+                                        <td>@item.CustomerName</td>
+                                        <td class="text-end font-weight-bold">$@item.TotalAmount.ToString("N2")</td>
+                                        <td class="text-center">
+                                            <button class="btn btn-warning btn-sm btn-edit-invoice me-1" data-id="@item.ID">
+                                                <i class="bi bi-pencil-square me-1"></i>Edit
+                                            </button>
+                                            <a asp-action="Delete" asp-route-id="@item.ID"
+                                               onclick="return confirm('Are you sure you want to delete this invoice?')"
+                                               class="btn btn-danger btn-sm">
+                                                <i class="bi bi-trash-fill me-1"></i>Delete
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    sr++;
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <!-- Bootstrap Icons CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    
+    <script>
+        let productsList = [];
+        let customersList = [];
+        let addedItems = [];
+
+        $(document).ready(function() {
+            // Set default date to today
+            const today = new Date().toISOString().split('T')[0];
+            $('#InvoiceDate').val(today);
+
+            // Load dropdowns
+            loadCustomers();
+            loadProducts();
+
+            // Auto-calculate Net Price
+            $('#Qty, #Price, #Discount').on('input', function() {
+                calculateNet();
+            });
+
+            // Product Selection -> Auto Populate Price
+            $('#Product').on('change', function() {
+                const prodId = parseInt($(this).val());
+                const prod = productsList.find(p => p.id === prodId);
+                if (prod) {
+                    $('#Price').val(prod.price.toFixed(2));
+                } else {
+                    $('#Price').val('');
+                }
+                calculateNet();
+            });
+
+            // Add Item Click
+            $('#btnAdd').on('click', function() {
+                const prodId = parseInt($('#Product').val());
+                const prodName = $('#Product option:selected').text();
+                const qty = parseFloat($('#Qty').val()) || 0;
+                const price = parseFloat($('#Price').val()) || 0;
+                const discount = parseFloat($('#Discount').val()) || 0;
+
+                if (!prodId) {
+                    alert('Please select a product.');
+                    return;
+                }
+                if (qty <= 0) {
+                    alert('Quantity must be greater than zero.');
+                    return;
+                }
+                if (price < 0) {
+                    alert('Price cannot be negative.');
+                    return;
+                }
+                if (discount < 0) {
+                    alert('Discount cannot be negative.');
+                    return;
+                }
+
+                const netAmount = (qty * price) - discount;
+                if (netAmount < 0) {
+                    alert('Discount cannot exceed the total price.');
+                    return;
+                }
+
+                // Check if product already exists in item list
+                const existing = addedItems.find(i => i.productId === prodId);
+                if (existing) {
+                    existing.qty += qty;
+                    existing.discount += discount;
+                    existing.netAmount = (existing.qty * existing.price) - existing.discount;
+                } else {
+                    addedItems.push({
+                        productId: prodId,
+                        productName: prodName,
+                        qty: qty,
+                        price: price,
+                        discount: discount,
+                        netAmount: netAmount
+                    });
+                }
+
+                renderItemsTable();
+                clearProductFields();
+            });
+
+            // Remove Item Click
+            $(document).on('click', '.btn-remove-item', function() {
+                const index = $(this).data('index');
+                addedItems.splice(index, 1);
+                renderItemsTable();
+            });
+
+            // Submit / Update Invoice Click
+            $('#btnSubmit').on('click', function() {
+                const id = parseInt($('#InvoiceId').val()) || 0;
+                const invoiceNo = $('#InvoiceNo').val().trim();
+                const invoiceDate = $('#InvoiceDate').val();
+                const customerId = parseInt($('#Customer').val());
+                const totalAmount = parseFloat($('#GrandTotal').text()) || 0;
+
+                if (!invoiceNo) {
+                    alert('Please enter an invoice number.');
+                    return;
+                }
+                if (!invoiceDate) {
+                    alert('Please select an invoice date.');
+                    return;
+                }
+                if (!customerId) {
+                    alert('Please select a customer.');
+                    return;
+                }
+                if (addedItems.length === 0) {
+                    alert('Please add at least one product item.');
+                    return;
+                }
+
+                const invoice = {
+                    id: id,
+                    invoiceNo: invoiceNo,
+                    invoiceDate: invoiceDate,
+                    customerId: customerId,
+                    totalAmount: totalAmount,
+                    items: addedItems
+                };
+
+                $('#btnSubmit').prop('disabled', true).text('Saving...');
+
+                $.ajax({
+                    url: '/Home/Save',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(invoice),
+                    success: function(response) {
+                        if (response.success) {
+                            alert(response.message);
+                            window.location.reload();
+                        } else {
+                            alert('Error: ' + response.message);
+                            $('#btnSubmit').prop('disabled', false).text(id > 0 ? 'Update Invoice' : 'Submit Invoice');
+                        }
+                    },
+                    error: function() {
+                        alert('An error occurred while saving the invoice.');
+                        $('#btnSubmit').prop('disabled', false).text(id > 0 ? 'Update Invoice' : 'Submit Invoice');
+                    }
+                });
+            });
+
+            // Edit Invoice button click
+            $(document).on('click', '.btn-edit-invoice', function(e) {
+                e.preventDefault();
+                const id = $(this).data('id');
+
+                $.ajax({
+                    url: '/Home/GetInvoice/' + id,
+                    type: 'GET',
+                    success: function(invoice) {
+                        // Populate Master Fields
+                        $('#InvoiceId').val(invoice.id);
+                        $('#InvoiceNo').val(invoice.invoiceNo);
+                        
+                        const dateVal = new Date(invoice.invoiceDate).toISOString().split('T')[0];
+                        $('#InvoiceDate').val(dateVal);
+                        
+                        $('#Customer').val(invoice.customerId);
+
+                        // Populate Detail Items
+                        addedItems = invoice.items.map(item => ({
+                            productId: item.productId,
+                            productName: item.productName || `Product #${item.productId}`,
+                            qty: item.qty,
+                            price: item.price,
+                            discount: item.discount,
+                            netAmount: item.netAmount
+                        }));
+                        console.log(addedItems);
+                        renderItemsTable();
+
+                        // Transition to edit state UI
+                        $('#formModeBadge').text('Edit Invoice (#' + invoice.id + ')').removeClass('bg-success').addClass('bg-warning text-dark');
+                        $('#btnSubmit').html('<i class="bi bi-save2-fill me-2"></i>Update Invoice').removeClass('btn-primary').addClass('btn-warning text-dark');
+                        $('#btnReset').show();
+
+                        // Scroll up to form card nicely
+                        $('html, body').animate({
+                            scrollTop: $("#invoiceFormCard").offset().top - 20
+                        }, 300);
+                    },
+                    error: function() {
+                        alert('Could not retrieve invoice details.');
+                    }
+                });
+            });
+
+            // Reset Form Button
+            $('#btnReset').on('click', function() {
+                resetForm();
+            });
+        });
+
+        function loadCustomers() {
+            $.ajax({
+                url: '/Home/GetCustomers',
+                type: 'GET',
+                success: function(data) {
+                    customersList = data;
+                    const $cust = $('#Customer');
+                    $cust.empty().append('<option value="">-- Select Customer --</option>');
+                    data.forEach(c => {
+                        $cust.append($('<option>', { value: c.id, text: c.name }));
+                    });
+                }
+            });
+        }
+
+        function loadProducts() {
+            $.ajax({
+                url: '/Home/GetProducts',
+                type: 'GET',
+                success: function(data) {
+                    productsList = data;
+                    const $prod = $('#Product');
+                    $prod.empty().append('<option value="">-- Select Product --</option>');
+                    data.forEach(p => {
+                        $prod.append($('<option>', { value: p.id, text: p.name }));
+                    });
+                }
+            });
+        }
+
+        function calculateNet() {
+            const qty = parseFloat($('#Qty').val()) || 0;
+            const price = parseFloat($('#Price').val()) || 0;
+            const discount = parseFloat($('#Discount').val()) || 0;
+            const net = (qty * price) - discount;
+            $('#NetPriceDisplay').val(net >= 0 ? net.toFixed(2) : '0.00');
+        }
+
+        function clearProductFields() {
+            $('#Product').val('');
+            $('#Qty').val('1');
+            $('#Price').val('');
+            $('#Discount').val('0');
+            $('#NetPriceDisplay').val('0.00');
+        }
+
+        function renderItemsTable() {
+            const $tbody = $('#tblItem tbody');
+            $tbody.empty();
+            let grandTotal = 0;
+
+            if (addedItems.length === 0) {
+                $tbody.append('<tr><td colspan="6" class="text-center text-muted py-3">No products added. Add a product item to populate the invoice.</td></tr>');
+            } else {
+                addedItems.forEach((item, index) => {
+                    grandTotal += item.netAmount;
+                    const row = `
+                        <tr>
+                            <td>${item.productName}</td>
+                            <td class="text-end">${item.qty.toFixed(2)}</td>
+                            <td class="text-end">$${item.price.toFixed(2)}</td>
+                            <td class="text-end">$${item.discount.toFixed(2)}</td>
+                            <td class="text-end font-weight-bold text-success">$${item.netAmount.toFixed(2)}</td>
+                            <td class="text-center">
+                                <button class="btn btn-outline-danger btn-sm btn-remove-item" data-index="${index}" type="button">
+                                    <i class="bi bi-trash"></i> Remove
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                    $tbody.append(row);
+                });
+            }
+
+            $('#GrandTotal').text(grandTotal.toFixed(2));
+        }
+
+        function resetForm() {
+            $('#InvoiceId').val('0');
+            $('#InvoiceNo').val('');
+            const today = new Date().toISOString().split('T')[0];
+            $('#InvoiceDate').val(today);
+            $('#Customer').val('');
+            addedItems = [];
+            renderItemsTable();
+            clearProductFields();
+
+            $('#formModeBadge').text('New Invoice').removeClass('bg-warning text-dark').addClass('bg-success');
+            $('#btnSubmit').html('<i class="bi bi-check-circle-fill me-2"></i>Submit Invoice').removeClass('btn-warning text-dark').addClass('btn-primary');
+            $('#btnReset').hide();
+        }
+    </script>
+}
